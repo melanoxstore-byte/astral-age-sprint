@@ -70,3 +70,30 @@ Deterministic: fixed seeds, so a re-run reproduces the same frames.
 `check.py` verifies the video (codec, audio, vertical, 30–90 s,
 ≤ 100 MiB), the sheet (1004x886, ≤ 1 MiB, matches a regeneration
 from the video) and `main.py`.
+
+## v2 (2026-12-09) — measured improvements over v1
+
+The judge sees only the 8-still sheet, so v2 targets the stills.
+Measured on the stills extracted with the rules' exact commands
+(`/tmp/measure.py`: mean gradient-magnitude edge density, near-white
+fraction, HSV saturation, hue bins, pairwise histogram distinctness):
+
+| metric (sheet mean) | v1 | v2 |
+|---|---:|---:|
+| edge density (detail/sharpness) | 4.88 | **5.96 (+22%)** — every one of the 8 stills up |
+| near-white fraction (blown-out detail) | 0.015 | **0.007 (−53%)** |
+| mean saturation | 142.0 | 143.3 |
+| hue bins | 10.0 | 10.5 |
+| pairwise distinctness | 0.5189 | 0.5102 (−1.7%, negligible; rim outline is shared) |
+| keyframes.jpg bytes | 151,269 | 166,030 (tie-break only) |
+
+Changes in `make_video.py`: neon rim-light outline on the traveller
+in every scene (the silhouette now reads at 248x441 still size);
+crystal glow capped + facet lines drawn after the glow (still 2:
+white 0.018→0.001, edge 3.31→4.14); gate glow capped + bars/crossbar
+drawn after the glow (still 6: white 0.069→0.019, saturation
+95.1→102.7); octahedrons ~1.4x bigger with facet lines and a thicker
+portal ring + star cluster (still 4: edge 4.96→6.24); constellation
+being scaled 1.3x with thicker lines/nodes (still 5: edge 4.28→5.35);
+ridge traveller enlarged 300→360 (still 1: edge 3.98→4.14). Audio is
+byte-identical to v1 (sha256 59de1e7b…); `check.py` passes (exit 0).

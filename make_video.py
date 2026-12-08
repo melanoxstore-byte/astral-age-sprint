@@ -183,18 +183,37 @@ def traveller(d, x, y, s, rim, staff=False):
                fill=None, width=max(3, int(s * 0.012)))
 
 
+def _traveller_outline(d, x, y, s, color, width=3):
+    """Neon rim-light outline of the traveller (80s airbrush look):
+    cloak edge, hood circle and hood peak, in the rim colour."""
+    w = s * 0.30
+    d.line([(x - w * 0.55, y - s * 0.62), (x + w * 0.55, y - s * 0.62),
+            (x + w, y), (x + w * 0.7, y), (x + w * 0.45, y - s * 0.25),
+            (x - w * 0.45, y - s * 0.25), (x - w * 0.7, y),
+            (x - w, y), (x - w * 0.55, y - s * 0.62)],
+           fill=color, width=width, joint="curve")
+    hr = s * 0.16
+    hy = y - s * 0.78
+    d.ellipse([x - hr, hy - hr, x + hr, hy + hr], outline=color,
+              width=width)
+    d.line([(x - hr * 0.9, hy - hr * 0.2), (x, hy - hr * 1.7),
+            (x + hr * 0.9, hy - hr * 0.2)], fill=color, width=width,
+           joint="curve")
+
+
 def draw_traveller(img, x, y, s, rim):
     """Traveller with rim-light halo and two glowing eyes."""
     halo = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     dh = ImageDraw.Draw(halo)
-    # halo pass: draw shapes in rim colour via a temp mask trick:
-    # draw the figure in rim colour on the halo layer
+    # halo pass: draw the figure in rim colour on the halo layer
     _traveller_shapes(dh, x, y, s, fill=rim + (255,))
     halo = halo.filter(ImageFilter.GaussianBlur(6))
     img.paste(Image.alpha_composite(img.convert("RGBA"), halo).convert("RGB"),
               (0, 0))
     d = ImageDraw.Draw(img)
     _traveller_shapes(d, x, y, s, fill=(8, 6, 18))
+    # rim-light outline so the silhouette reads at still size
+    _traveller_outline(d, x, y, s, rim, width=max(2, int(s * 0.006)))
     # glowing eyes inside the hood
     hr = s * 0.16
     hy = y - s * 0.78
@@ -305,7 +324,7 @@ def scene_ridge(rng):
     glow = np.zeros((H, W, 3), dtype=np.float32)
     glow_spot(glow, 360, 950, 260, CYAN, 0.35)
     img = Image.fromarray(add_glow(np.asarray(img), glow))
-    img = draw_traveller(img, 400, 1010, 300, MAGENTA)
+    img = draw_traveller(img, 400, 1010, 360, MAGENTA)
     lo = np.asarray(img)
     hi = add_glow(lo.copy(), glow * 0.6)
     return lo, hi
@@ -321,13 +340,20 @@ def scene_crystal(rng):
     chrome_poly(img, [(360, 300), (520, 700), (430, 1000), (290, 1000),
                       (200, 700)], (220, 240, 255), (60, 40, 120),
                 (180, 250, 255))
-    d = ImageDraw.Draw(img)
-    d.line([360, 300, 360, 1000], fill=(220, 250, 255), width=4)
-    d.line([360, 300, 520, 700], fill=(255, 180, 220), width=3)
+    # glow capped so the crystal keeps its facets instead of
+    # blowing out to white (v1: 1.8% of the still was near-white)
     glow = np.zeros((H, W, 3), dtype=np.float32)
-    glow_spot(glow, 360, 640, 420, CYAN, 0.75)
-    glow_spot(glow, 360, 640, 180, (255, 255, 255), 0.5)
+    glow_spot(glow, 360, 640, 420, CYAN, 0.45)
+    glow_spot(glow, 360, 640, 180, (255, 255, 255), 0.25)
     img = Image.fromarray(add_glow(np.asarray(img), glow))
+    # facet lines AFTER the glow so they stay visible at still size
+    d = ImageDraw.Draw(img)
+    d.line([360, 300, 360, 1000], fill=(220, 250, 255), width=5)
+    d.line([360, 300, 520, 700], fill=(255, 180, 220), width=4)
+    d.line([360, 300, 200, 700], fill=(180, 230, 255), width=4)
+    d.line([200, 700, 520, 700], fill=(200, 240, 255), width=3)
+    d.line([290, 1000, 360, 700], fill=(160, 220, 255), width=3)
+    d.line([430, 1000, 360, 700], fill=(255, 200, 230), width=3)
     # traveller's hand + cloak edge holding the crystal from below
     img = draw_traveller(img, 360, 1240, 420, CYAN)
     lo = np.asarray(img)
@@ -382,15 +408,26 @@ def scene_geometry(rng):
     glow_spot(glow, 360, 380, 320, CYAN, 0.6)
     img = Image.fromarray(add_glow(np.asarray(img), glow))
     d = ImageDraw.Draw(img)
-    d.ellipse([210, 230, 510, 530], outline=(190, 245, 255), width=6)
-    d.ellipse([250, 270, 470, 490], outline=(120, 220, 255), width=3)
-    # floating chrome octahedrons
-    chrome_poly(img, [(180, 640), (250, 560), (320, 640), (250, 720)],
+    d.ellipse([210, 230, 510, 530], outline=(190, 245, 255), width=10)
+    d.ellipse([250, 270, 470, 490], outline=(120, 220, 255), width=5)
+    # star cluster inside the portal ring
+    for (sx, sy, sr) in [(330, 350, 5), (390, 400, 7), (350, 450, 4),
+                         (420, 330, 4), (300, 410, 5)]:
+        d.ellipse([sx - sr, sy - sr, sx + sr, sy + sr],
+                  fill=(220, 250, 255))
+    # floating chrome octahedrons — ~1.4x bigger than v1 (the weakest
+    # still: fewest hue bins, small flat diamonds) with facet lines
+    chrome_poly(img, [(150, 660), (250, 540), (350, 660), (250, 780)],
                 (210, 230, 255), (50, 60, 100), (170, 240, 255))
-    chrome_poly(img, [(470, 700), (530, 620), (590, 700), (530, 780)],
+    chrome_poly(img, [(450, 720), (530, 610), (610, 720), (530, 830)],
                 (210, 230, 255), (50, 60, 100), (170, 240, 255))
-    chrome_poly(img, [(320, 830), (360, 780), (400, 830), (360, 880)],
+    chrome_poly(img, [(300, 860), (360, 790), (420, 860), (360, 930)],
                 (200, 220, 255), (45, 55, 95), (160, 235, 255))
+    d.line([150, 660, 350, 660], fill=(220, 250, 255), width=3)
+    d.line([250, 540, 250, 780], fill=(180, 240, 255), width=3)
+    d.line([450, 720, 610, 720], fill=(220, 250, 255), width=3)
+    d.line([530, 610, 530, 830], fill=(180, 240, 255), width=3)
+    d.line([300, 860, 420, 860], fill=(220, 250, 255), width=2)
     img = horizon_ground(img, 1020, CYAN)
     img = draw_traveller(img, 360, 1180, 380, CYAN)
     lo = np.asarray(img)
@@ -404,15 +441,21 @@ def scene_meeting(rng):
                      (9, 14, 55, CYAN, (30, 30, 110), 0.5)])
     base = add_stars(base, rng, 340)
     img = Image.fromarray(base)
-    # constellation being: a humanoid figure drawn from stars + lines
+    # constellation being: a humanoid figure drawn from stars + lines,
+    # scaled 1.3x around its centre vs v1 so it reads at still size
     d = ImageDraw.Draw(img)
-    pts = [(470, 420), (500, 500), (440, 540), (520, 600), (480, 700),
-           (540, 780), (450, 760), (500, 880), (560, 980), (430, 1000)]
+    _cx, _cy, _k = 490, 700, 1.3
+    pts = [(int(_cx + (_x - _cx) * _k), int(_cy + (_y - _cy) * _k))
+           for (_x, _y) in
+           [(470, 420), (500, 500), (440, 540), (520, 600), (480, 700),
+            (540, 780), (450, 760), (500, 880), (560, 980), (430, 1000)]]
     for i in range(len(pts) - 1):
-        d.line([pts[i], pts[i + 1]], fill=(170, 240, 255), width=3)
+        d.line([pts[i], pts[i + 1]], fill=(170, 240, 255), width=4)
     for (x, y) in pts:
-        d.ellipse([x - 6, y - 6, x + 6, y + 6], fill=(220, 250, 255))
-    d.ellipse([478, 392, 522, 436], outline=(200, 245, 255), width=3)
+        d.ellipse([x - 8, y - 8, x + 8, y + 8], fill=(220, 250, 255))
+    hx, hy = int(_cx + (500 - _cx) * _k), int(_cy + (414 - _cy) * _k)
+    d.ellipse([hx - 26, hy - 26, hx + 26, hy + 26],
+              outline=(200, 245, 255), width=4)
     glow = np.zeros((H, W, 3), dtype=np.float32)
     glow_spot(glow, 490, 700, 380, TEAL, 0.55)
     glow_spot(glow, 360, 1000, 300, MAGENTA, 0.35)
@@ -430,18 +473,27 @@ def scene_gate(rng):
                      (9, 15, 55, VIOLET, (30, 25, 110), 0.55)])
     base = add_stars(base, rng, 240)
     img = Image.fromarray(base)
-    # the gate: a tall bright arch, light flooding out
+    # the gate: a tall bright arch, light flooding out — glow capped
+    # so the arch keeps its shape instead of blowing out to a white
+    # oval (v1: 6.9% of the still was near-white, lowest saturation)
     glow = np.zeros((H, W, 3), dtype=np.float32)
-    glow_spot(glow, 360, 620, 520, GOLD, 0.9)
-    glow_spot(glow, 360, 620, 240, (255, 255, 255), 0.7)
+    glow_spot(glow, 360, 620, 520, GOLD, 0.55)
+    glow_spot(glow, 360, 620, 240, (255, 255, 255), 0.35)
     img = Image.fromarray(add_glow(np.asarray(img), glow))
     d = ImageDraw.Draw(img)
-    d.ellipse([190, 280, 530, 960], outline=(255, 235, 170), width=8)
-    d.ellipse([230, 330, 490, 910], outline=(255, 250, 210), width=4)
+    d.ellipse([190, 280, 530, 960], outline=(255, 235, 170), width=9)
+    d.ellipse([230, 330, 490, 910], outline=(255, 250, 210), width=5)
+    # gate bars + crossbar, drawn after the glow so the gate reads
+    # as a gate and not a white oval
+    for bx in (280, 360, 440):
+        d.line([bx, 340, bx, 910], fill=(255, 240, 190), width=5)
+    d.line([230, 560, 490, 560], fill=(255, 240, 190), width=5)
     # light path from the gate to the traveller
-    d.polygon([(300, 960), (420, 960), (560, 1280), (160, 1280)],
+    d.polygon([(310, 960), (410, 960), (520, 1280), (200, 1280)],
               fill=(255, 230, 160))
-    img = Image.fromarray(add_glow(np.asarray(img), glow * 0.4))
+    d.line([310, 960, 200, 1280], fill=(255, 250, 210), width=3)
+    d.line([410, 960, 520, 1280], fill=(255, 250, 210), width=3)
+    img = Image.fromarray(add_glow(np.asarray(img), glow * 0.3))
     img = draw_traveller(img, 360, 1230, 430, GOLD)
     lo = np.asarray(img)
     hi = add_glow(lo.copy(), glow * 0.45)
