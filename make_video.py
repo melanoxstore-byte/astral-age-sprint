@@ -167,11 +167,13 @@ def traveller(d, x, y, s, rim, staff=False):
     behind (halo), once in near-black in front.
     """
     w = s * 0.30
-    # cloak: shoulders to hem
+    # cloak: one flowing bell, shoulders to a flat hem (v3: the v2 hem
+    # had a centre notch that read as two legs / the letter A at still
+    # size; a single bell reads as a hooded cloak)
     d.polygon([(x - w * 0.55, y - s * 0.62), (x + w * 0.55, y - s * 0.62),
-               (x + w, y), (x + w * 0.7, y), (x + w * 0.45, y - s * 0.25),
-               (x - w * 0.45, y - s * 0.25), (x - w * 0.7, y),
-               (x - w, y)], fill=None)
+               (x + w * 0.95, y - s * 0.04), (x + w * 0.88, y),
+               (x - w * 0.88, y), (x - w * 0.95, y - s * 0.04)],
+              fill=None)
     # hood: circle + pointed peak
     hr = s * 0.16
     hy = y - s * 0.78
@@ -188,9 +190,9 @@ def _traveller_outline(d, x, y, s, color, width=3):
     cloak edge, hood circle and hood peak, in the rim colour."""
     w = s * 0.30
     d.line([(x - w * 0.55, y - s * 0.62), (x + w * 0.55, y - s * 0.62),
-            (x + w, y), (x + w * 0.7, y), (x + w * 0.45, y - s * 0.25),
-            (x - w * 0.45, y - s * 0.25), (x - w * 0.7, y),
-            (x - w, y), (x - w * 0.55, y - s * 0.62)],
+            (x + w * 0.95, y - s * 0.04), (x + w * 0.88, y),
+            (x - w * 0.88, y), (x - w * 0.95, y - s * 0.04),
+            (x - w * 0.55, y - s * 0.62)],
            fill=color, width=width, joint="curve")
     hr = s * 0.16
     hy = y - s * 0.78
@@ -226,9 +228,8 @@ def draw_traveller(img, x, y, s, rim):
 def _traveller_shapes(d, x, y, s, fill):
     w = s * 0.30
     d.polygon([(x - w * 0.55, y - s * 0.62), (x + w * 0.55, y - s * 0.62),
-               (x + w, y), (x + w * 0.7, y), (x + w * 0.45, y - s * 0.25),
-               (x - w * 0.45, y - s * 0.25), (x - w * 0.7, y),
-               (x - w, y)], fill=fill)
+               (x + w * 0.95, y - s * 0.04), (x + w * 0.88, y),
+               (x - w * 0.88, y), (x - w * 0.95, y - s * 0.04)], fill=fill)
     hr = s * 0.16
     hy = y - s * 0.78
     d.ellipse([x - hr, hy - hr, x + hr, hy + hr], fill=fill)
@@ -354,8 +355,11 @@ def scene_crystal(rng):
     d.line([200, 700, 520, 700], fill=(200, 240, 255), width=3)
     d.line([290, 1000, 360, 700], fill=(160, 220, 255), width=3)
     d.line([430, 1000, 360, 700], fill=(255, 200, 230), width=3)
-    # traveller's hand + cloak edge holding the crystal from below
-    img = draw_traveller(img, 360, 1240, 420, CYAN)
+    # traveller holding the crystal from below (v3: v2 drew the figure
+    # at s=420, feet at 1240, so only the hood showed under the crystal
+    # base; at s=560 the whole cloak stands in front of the crystal and
+    # the shot reads as a character holding it up)
+    img = draw_traveller(img, 360, 1270, 560, CYAN)
     lo = np.asarray(img)
     hi = add_glow(lo.copy(), glow * 0.5)
     return lo, hi
@@ -441,16 +445,22 @@ def scene_meeting(rng):
                      (9, 14, 55, CYAN, (30, 30, 110), 0.5)])
     base = add_stars(base, rng, 340)
     img = Image.fromarray(base)
-    # constellation being: a humanoid figure drawn from stars + lines,
-    # scaled 1.3x around its centre vs v1 so it reads at still size
+    # constellation being: a symmetric humanoid drawn from stars +
+    # lines (v3: the v2 zigzag read as a random squiggle at still size;
+    # head, shoulders, arms, torso, legs are now an explicit standing
+    # figure, scaled 1.3x around its centre so it reads at still size)
     d = ImageDraw.Draw(img)
     _cx, _cy, _k = 490, 700, 1.3
+    _raw = [(490, 470), (440, 520), (540, 520), (400, 600), (580, 600),
+            (490, 700), (450, 800), (530, 800), (420, 960), (560, 960)]
     pts = [(int(_cx + (_x - _cx) * _k), int(_cy + (_y - _cy) * _k))
-           for (_x, _y) in
-           [(470, 420), (500, 500), (440, 540), (520, 600), (480, 700),
-            (540, 780), (450, 760), (500, 880), (560, 980), (430, 1000)]]
-    for i in range(len(pts) - 1):
-        d.line([pts[i], pts[i + 1]], fill=(170, 240, 255), width=4)
+           for (_x, _y) in _raw]
+    (neck, lsho, rsho, lhand, rhand, waist, lhip, rhip, lfoot, rfoot) = pts
+    for a, b in [(neck, lsho), (neck, rsho), (lsho, rsho),
+                 (lsho, lhand), (rsho, rhand), (neck, waist),
+                 (waist, lhip), (waist, rhip), (lhip, rhip),
+                 (lhip, lfoot), (rhip, rfoot)]:
+        d.line([a, b], fill=(170, 240, 255), width=4)
     for (x, y) in pts:
         d.ellipse([x - 8, y - 8, x + 8, y + 8], fill=(220, 250, 255))
     hx, hy = int(_cx + (500 - _cx) * _k), int(_cy + (414 - _cy) * _k)
@@ -629,13 +639,21 @@ def render_frames(out_dir):
 
     audio_path = out_dir / "audio.wav"
     synth_audio(audio_path)
+    # vignette (v3): darken the frame edges ~12% for a cinematic,
+    # postable still; grain (v3): faint deterministic per-frame noise
+    # so flat colour fields stop reading as vector clip-art
+    _yy, _xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    _dx = (_xx / W - 0.5) * 2.0
+    _dy = (_yy / H - 0.5) * 2.0
+    vignette = (1.0 - 0.12 * np.clip(_dx ** 2 + _dy ** 2, 0, 1)
+                [..., None]).astype(np.float32)
 
     cmd = ["ffmpeg", "-v", "error", "-y",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
            "-r", str(FPS), "-i", "-",
            "-i", str(audio_path),
            "-vf", f"scale={OUT_W}:{OUT_H}:flags=lanczos",
-           "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20",
+           "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "23",
            "-preset", "medium",
            "-c:a", "aac", "-b:a", "160k",
            "-shortest", str(out_dir / "video.mp4")]
@@ -672,6 +690,10 @@ def render_frames(out_dir):
             narr = np.asarray(nimg).astype(np.float32)
             arr = (arr.astype(np.float32) * (1 - a) + narr * a)
             arr = np.clip(arr, 0, 255).astype(np.uint8)
+        arr = np.clip(arr.astype(np.float32) * vignette
+                      + np.random.RandomState(SEED * 7919 + fi).normal(
+                          0, 1.5, (H, W, 1)).astype(np.float32),
+                      0, 255).astype(np.uint8)
         prev_frame = arr
         proc.stdin.write(arr.tobytes())
         if fi % 240 == 0:

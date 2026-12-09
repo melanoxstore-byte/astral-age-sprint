@@ -71,29 +71,26 @@ Deterministic: fixed seeds, so a re-run reproduces the same frames.
 ≤ 100 MiB), the sheet (1004x886, ≤ 1 MiB, matches a regeneration
 from the video) and `main.py`.
 
-## v2 (2026-12-09) — measured improvements over v1
+## What changed in v3 (2026-12-09)
 
-The judge sees only the 8-still sheet, so v2 targets the stills.
-Measured on the stills extracted with the rules' exact commands
-(`/tmp/measure.py`: mean gradient-magnitude edge density, near-white
-fraction, HSV saturation, hue bins, pairwise histogram distinctness):
+Visual fixes to the judged stills, all in `make_video.py` (see
+`TEST-LOG-V3.md` for the observed defects and verification):
 
-| metric (sheet mean) | v1 | v2 |
-|---|---:|---:|
-| edge density (detail/sharpness) | 4.88 | **5.96 (+22%)** — every one of the 8 stills up |
-| near-white fraction (blown-out detail) | 0.015 | **0.007 (−53%)** |
-| mean saturation | 142.0 | 143.3 |
-| hue bins | 10.0 | 10.5 |
-| pairwise distinctness | 0.5189 | 0.5102 (−1.7%, negligible; rim outline is shared) |
-| keyframes.jpg bytes | 151,269 | 166,030 (tie-break only) |
+- The traveller's cloak is one flowing bell now — the v2 hem had a centre
+  notch that read as two legs / the letter A at still size.
+- Scene 3 (crystal): the traveller is larger (s=560) and stands in front
+  of the crystal base, so the shot reads as a character holding it up.
+- Scene 6 (meeting): the constellation being is a symmetric humanoid
+  figure now, not a zigzag polyline.
+- A subtle vignette (~12% at the edges) and faint deterministic film
+  grain (σ=1.5) keep flat colour fields from reading as clip-art.
+- Encoder CRF 23 (was 20): the first v3 render with grain σ=3.0 at CRF 20
+  came out at 100.75 MiB, over the 100 MiB gate.
 
-Changes in `make_video.py`: neon rim-light outline on the traveller
-in every scene (the silhouette now reads at 248x441 still size);
-crystal glow capped + facet lines drawn after the glow (still 2:
-white 0.018→0.001, edge 3.31→4.14); gate glow capped + bars/crossbar
-drawn after the glow (still 6: white 0.069→0.019, saturation
-95.1→102.7); octahedrons ~1.4x bigger with facet lines and a thicker
-portal ring + star cluster (still 4: edge 4.96→6.24); constellation
-being scaled 1.3x with thicker lines/nodes (still 5: edge 4.28→5.35);
-ridge traveller enlarged 300→360 (still 1: edge 3.98→4.14). Audio is
-byte-identical to v1 (sha256 59de1e7b…); `check.py` passes (exit 0).
+Verified: `python3 check.py` passes — video 1080x1920 H.264 + AAC,
+60.00 s, 14.2 MiB; sheet 1004x886, 155,930 bytes, matches regeneration.
+
+Status: **SIAP SUBMIT** — files prepared and verified locally
+(`check.py` PASS, re-render byte-identik). Aturan ambang ~95% Top 3
+dicabut Idrus 14:12 WIB 9 Des 2026; v3 disubmit sebagai versi terbaik
+yang terverifikasi.
